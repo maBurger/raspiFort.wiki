@@ -4,5 +4,4 @@ Hier findest Du die Informationen zu den Kurs Tagen
 
 | Info | Link |
 | ---: | :--- |
-| Tag1 | [Präsenstag 1](https://github.com/maBurger/raspiFortgeschrittene/wiki/Tag1) |
-
+| Tag1 | [Präsenstag 1](https://github.com/maBurger/raspiFort/wiki/Tag1) |
