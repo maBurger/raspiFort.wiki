@@ -186,7 +186,7 @@ rsn_pairwise=CCMP
    
    Damit wir auch die Datenpakete im Raspberry pi austauschen können, müssen wir noch eine Verbindung zwischen dem WLAN adapter und dem Internet Adapter `eth0` herstellen. D.h. die Anfragen, die die Geräte im WLAN haben, müssen ans Internet geleitet werden und auch die Antworten zurück geschickt werden.
 
-   Das nennt sich `package forwarding` und muss in der Basis Konfiguration eingestellt werden. Mit `sudo nano /etc/sysctrl.conf` öffnen wir die entsprechnede Konfigurationsdatei zum schreiben.
+   Das nennt sich `package forwarding` und muss in der Basis Konfiguration eingestellt werden. Mit `sudo nano /etc/sysctl.conf` öffnen wir die entsprechnede Konfigurationsdatei zum schreiben.
 
    Das `#` von der Zeile mit `net.ipv4.ip_forward=1` entfernen. Damit wird die Kommentierung entfernt und die Funktion beim nächsten Boot aktiviert.
 
