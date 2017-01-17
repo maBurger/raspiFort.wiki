@@ -13,7 +13,7 @@ Jetzt ist natürlich wichtig, dass wir die PINs voneinander unterscheiden könne
 
 ### Pinbelegung
 
-![Pinbelegung Raspberry](https://github.com/maBurger/raspiFort/wiki/assets/Pi-GPIO-header.png.png "Pinbelgeung")
+![Pinbelegung Raspberry](https://github.com/maBurger/raspiFort/wiki/assets/Pi-GPIO-header.png "Pinbelgeung")
 ![Pinout](https://github.com/maBurger/raspiFort/wiki/assets/raspberry-pi-pinout.png "Pinout")
 
 Nummerierung der PINs. Links oben rechts oben und dann weiter nach unten immer von links nach rechts.
@@ -107,7 +107,6 @@ graph = LEDBarGraph(25, 8, 7, pwm=True)
 
 graph.value = 1/10
 sleep(1)
-graph.value = 3/10
 sleep(1)
 graph.value = -3/10
 sleep(1)
@@ -118,6 +117,8 @@ sleep(1)
 ```
 
 #### Ampel - Steuerung
+
+Programmiere eine Ampelsteuerung, die die Lichter zeitlich richtig ansteuert.
 
 ## 1-wire Bus
 
@@ -172,32 +173,63 @@ Kernel Module bei jedem Neustart laden /etc/modules
                 if m:
                     value = str(float(m.group(2)) / 1000.0)
             f.close()
-        except (IOError), e:
+        except IOError as e:
             print time.strftime("%x %X"), "Error reading", path, ": ", e
         return value
 ```
 
 ## ThingSpeak
 
+ThingSpeak ist eine kostenlose Internet of Things Plattform IoT. Wir können dort auf sehr einfache Art und Weise Messwerte speichern, auswerten und wieder exportieren.
+Daneben gibt es noch ganz viele andere Möglichkeiten.
+
+Jetzt wollen wir aber einen Account einrichten.
+
 ### Account einrichten
+
+1. [ThingSpeak IoT Plattfrom](https://thingspeak.com/)
+2. **Get Startetd For Free**
+3. **Create Account**
+4. Gib deine **eMail Adresse** ein. Diese muss funktionieren, da Du später eine eMail von ThingSpeak bekommst. In der eMail ist ein Link mit dem Du Deinen Account aktivieren musst.
+5. **User ID** kannst Du Dir aussuchen wie Du möchtest.
+6. Das **Passwort** musst Du Dir natürlich merken.
+7. **First Name** Dein Vorname
+8. **Last Name** Dein Nachname
+9. **Continue**
+
+### Kanal einrichten
+
+1. **New Channel**
+2. **Name** für den Kanal vergeben
+3. **Description** eine kurze Beschreibung
+4. **Field1** uns genügt ein Feld, in das wir die Temperatur schreiben wollen.
+5. **Make Public** darf nicht ausgewählt sein, sonst ist Dein Kanal öffentlich zugänglich.
+6. **Save Channel** damit wird Dein Kanal angelegt und wir können Daten dorthin schreiben.
+
+### API Key
+
+Im Kanal ist der Reiter `API Keys` ganz wichtig. Dort findest Du den Key den Du unten in das Python Script eintragen musst. Das ist der `Write API Key`
+
 
 ### Temperatur Messwerte in der Cloud speichern
 
 ```python
 #! /usr/bin/python3
 
-import re, os, time
+import re
+import time
 import urllib.parse
 import urllib.request
 
-def SendHTTPMessage( Value ):
+
+def SendHTTPMessage(Value):
     url = "https://api.thingspeak.com/update"
 
-    params = urllib.parse.urlencode({'field1': Value, 'key':'NQOZ5AFSZNUL6V5M'})
+    params = urllib.parse.urlencode({'field1': Value, 'key': 'changeToYourAPIKey'})
     params = params.encode('utf-8')
 
     req = urllib.request.Request(url, params)
-    req.add_header('User-agent', 'Temp Logger Burger')
+    req.add_header('User-agent', 'Temp Logger VHS Technikschule')
 
     f = urllib.request.urlopen(req)
     jsonstr = f.read()
@@ -208,22 +240,22 @@ def SendHTTPMessage( Value ):
 def read_sensor(path):
     value = "U"
     try:
-      f = open(path, "r")
-      line = f.readline()
-      if re.match(r"([0-9a-f]{2} ){9}: crc=[0-9a-f]{2} YES", line):
+        f = open(path, "r")
         line = f.readline()
-        m = re.match(r"([0-9a-f]{2} ){9}t=([+-]?[0-9]+)", line)
-        if m:
-          value = str(float(m.group(2)) / 1000.0)
-      f.close()
-    except (IOError, e):
-      print(time.strftime("%x %X"), "Error reading", path, ": ", e)
+        if re.match(r"([0-9a-f]{2} ){9}: crc=[0-9a-f]{2} YES", line):
+            line = f.readline()
+            m = re.match(r"([0-9a-f]{2} ){9}t=([+-]?[0-9]+)", line)
+            if m:
+                value = str(float(m.group(2)) / 1000.0)
+        f.close()
+    except IOError as e:
+        print(time.strftime("%x %X"), "Error reading", path, ": ", e)
     return value
 
 
 # define pathes to 1-wire sensor data
 pathes = (
-  "/sys/bus/w1/devices/28-00000577c27b/w1_slave",
+    '/sys/bus/w1/devices/yourTemperatureChipID/w1_slave',
 )
 
 if __name__ == "__main__":
@@ -232,15 +264,51 @@ if __name__ == "__main__":
     SendHTTPMessage(value)
 ```
 
+## Cron - wiederholdende Aufgaben
+
+Mit dem cron dienst werden Befehle und scirpts eingerichtet, die regelmäßig gestartet werden sollen. Wie zum Beispiel die Termperatur in die ThingSpeak Plattform zu schreiben.
+Die Befehle, die ausgeführt werden sollen, müssen in die Datei crontab geschrieben werden. Jede Zeile enthält einen Befehl. Über insgesamt sieben Spalten wird genau definiert wann ein Script ausgeführt werden soll.
+
+Dies sind die sieben Spalten:
+
+Nummer | Spalte | Bedeutung
+-------|--------|-----
+1 | min | gibt die Minuten an (0 - 59) oder */(0 - 59)
+2 | hour | gibt die Stunden an (0 - 23)
+3 | day | gibt den Tag im Monat an (1 - 31)
+4 | month | gibt den Monat an (1 - 12)
+5 | weekday | gibt den Wochentag an (0 - 7, 0 und 7 bedeuten Sonntag)
+6 | user | gibt an, für welchen Benutzer das Kommando ausgeführt werden soll (oft root)
+7| command | enthält das auszuführende Kommando
+
+Ein Beispiel das das script `/home/pi/myscript` jeden Tag um 12:00 ausführt.
+
+    0  12  *  *  *  pi /home/pi/myscript
+
+Der `*` steht als Platzhalter für alle möglichen Werte.
+
+Mit dem Befehl `crontab` wird das cron File geschrieben. Dazu musst Du
+
+    crontab -e
+
+eingeben. Für jede Aufgabe musst Du eine neue Zeile eingeben.
+
+    crontab -l  zeigt Dir die aktuellen Befehle
+
+
+Wenn Du das python script zum Lesen der Temperatur mit dem Namen `/home/pi/src/tools/temp/readTemp.py` gespeichert hast, dann kannst Du mit dem folgenden Befehl alle 5 Minuten einen Temperatur Messwert an ThingSpeak in Deinen Kanal schicken:
+
+    */5  * * * * root /usr/bin/python3 /home/pi/src/tools/temp/readTemp.py
+
 # Links
 
 ## Hardware
-[pi-gpio-how-to](http://raspberrypiguide.de/howtos/raspberry-pi-gpio-how-to/)
-[sparkfun LED tutorial](https://learn.sparkfun.com/tutorials/light-emitting-diodes-leds)
-[wikipedia LED](https://de.wikipedia.org/wiki/Leuchtdiode)
-[PWM Pulsweitenmodulation](https://de.wikipedia.org/wiki/Pulsweitenmodulation)
+* [pi-gpio-how-to](http://raspberrypiguide.de/howtos/raspberry-pi-gpio-how-to/)
+* [sparkfun LED tutorial](https://learn.sparkfun.com/tutorials/light-emitting-diodes-leds)
+* [wikipedia LED](https://de.wikipedia.org/wiki/Leuchtdiode)
+* [PWM Pulsweitenmodulation](https://de.wikipedia.org/wiki/Pulsweitenmodulation)
 
 ## python
-[RPi.GPIO](https://pypi.python.org/pypi/RPi.GPIO)
-[wiringPi](http://wiringpi.com/)
-[gpiozero](https://gpiozero.readthedocs.io/en/v1.3.1/index.html)
+* [RPi.GPIO](https://pypi.python.org/pypi/RPi.GPIO)
+* [wiringPi](http://wiringpi.com/)
+* [gpiozero](https://gpiozero.readthedocs.io/en/v1.3.1/index.html)
