@@ -8,7 +8,7 @@ Heute beschäftigen wir uns mit dem WLAN. Wir verbinden uns mit einem Access Poi
 
 Vorraussetzung: keine LAN Kabel eingesteckt.
 
-1. `ifconfig` zeigt uns, dass wir keine Verbindung mit dem WLAN haben
+1. `ifconfig` oder neu `ip link` zeigt uns, dass wir keine Verbindung mit dem WLAN haben
 2. Wir schauen uns die Konfigurationsdatei für WLAN an:
 
    ```bash
@@ -28,7 +28,7 @@ Es gibt auch noch ein Zusatzpaket mit dem die Konfiguration und das Scannen der 
 ```bash
 sudo apt-get install wpagui
 ...
-wpa_gui
+wpa_gui &
 ```
 
 `wpa_gui` gibt uns alle wichtigen Befehle in einer schönen Oberfläche.
@@ -39,6 +39,10 @@ wpa_gui
 Der WLAN Router stellt ein Verbindung von eurem Internet zu euren WLAN Geräten wie Handys oder PCs her.
 
 Dazu muss er mehrere Aufgaben ausführen. Z.B muss er die WLAN Anfragen verarbeiten und weiterleiten. Er muss allen angemeledeten WLAN Geräten eine internet Adresse zuweisen. Um dies alles machen zu können wird weitere Software benötigt.
+
+### Links
+Es gibt eine tolle Lösung, die wir verwenden können.
+https://github.com/damiencaselli/rpi3-hotspot.git
 
 ### Software installieren
 
@@ -65,10 +69,10 @@ Domain Name System: Dieses Paket dient dazu IP Adressen zu vergeben und die Name
    Der WLAN Adapter des raspberry pi muss eine stabile/statische IP Adresse bekommen, die sich nicht verändert. Dazu müssen wir in der Konfigurationsdatei `/etc/network/interfaces` den Bereich `wlan0` ändern.
 
    ```bash
-sudo nano /etc/network/interfaces
+   sudo nano /etc/network/interfaces
 
-allow-hotplug wlan0  
-iface wlan0 inet static  
+   allow-hotplug wlan0  
+   iface wlan0 inet static  
          address 192.168.10.1
          netmask 255.255.255.0
          network 192.168.10.0
@@ -79,9 +83,9 @@ iface wlan0 inet static
    Speichern und den DHCP Deamon neu starten.
 
    ```bash
-sudo service dhcpcd restart
-sudo ifdown wlan0
-sudo ifup wlan0
+   sudo service dhcpcd restart
+   sudo ifdown wlan0
+   sudo ifup wlan0
    ```
 
    Jetzt kannst Du prüfen, ob der WLAN Adapter auch deine neue staische IP Adresse hat.
